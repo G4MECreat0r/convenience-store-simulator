@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>コンビニ経営シミュレーター</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+:root{
+  --bg:#f0f4f8;--surface:#fff;--card:#fff;--border:#e2e8f0;
+  --blue:#3b82f6;--blue-dark:#2563eb;--green:#22c55e;--green-dark:#16a34a;
+  --red:#ef4444;--orange:#f97316;--yellow:#eab308;--purple:#a855f7;
+  --cyan:#06b6d4;--pink:#ec4899;--text:#1e293b;--text2:#64748b;--text3:#94a3b8;
+  --shadow:0 2px 8px rgba(0,0,0,0.08);--shadow-lg:0 8px 24px rgba(0,0,0,0.12);
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;}
+body{background:var(--bg);font-family:'M PLUS Rounded 1c',sans-serif;color:var(--text);font-size:14px;}
+#root{display:flex;flex-direction:column;height:100vh;max-width:500px;margin:0 auto;position:relative;background:var(--bg);}
+
+/* HEADER */
+#header{background:linear-gradient(135deg,#1e40af,#3b82f6);color:white;padding:10px 14px;flex-shrink:0;box-shadow:0 2px 12px rgba(59,130,246,0.4);}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.store-name{font-size:15px;font-weight:800;}
+.header-time{font-size:11px;opacity:.85;text-align:right;}
+.header-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+.hstat{background:rgba(255,255,255,0.15);border-radius:8px;padding:4px 6px;text-align:center;}
+.hstat-label{font-size:8px;opacity:.8;display:block;}
+.hstat-val{font-size:13px;font-weight:800;display:block;}
+
+#timebar-wrap{background:rgba(0,0,0,0.2);height:4px;flex-shrink:0;}
+#timebar{height:100%;background:linear-gradient(90deg,#fbbf24,#f59e0b);transition:width 0.5s linear;width:0%;}
+
+/* TABS */
+#tabnav{display:flex;background:var(--surface);border-bottom:2px solid var(--border);flex-shrink:0;overflow-x:auto;}
+.tab{flex:none;min-width:60px;padding:8px 6px;text-align:center;font-size:10px;font-weight:700;color:var(--text3);border:none;background:none;cursor:pointer;position:relative;transition:color .2s;white-space:nowrap;}
+.tab.active{color:var(--blue);}
+.tab.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:var(--blue);}
+.tab-icon{display:block;font-size:16px;margin-bottom:1px;}
+
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px;}
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* CARDS */
+.card{background:var(--card);border-radius:var(--radius);padding:12px;margin-bottom:10px;box-shadow:var(--shadow);border:1px solid var(--border);}
+.card-title{font-size:12px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+
+/* SHELF */
+.shelf-section{margin-bottom:12px;}
+.shelf-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:5px 10px;background:linear-gradient(90deg,var(--blue),#60a5fa);border-radius:8px;color:white;}
+.shelf-hdr-name{font-size:11px;font-weight:800;}
+.shelf-hdr-cat{font-size:10px;opacity:.8;}
+.shelf-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--card);border-radius:8px;margin-bottom:5px;border:1px solid var(--border);}
+.shelf-item.warning{border-color:var(--red);background:#fff5f5;}
+.shelf-emoji{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+.shelf-info{flex:1;min-width:0;}
+.shelf-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.shelf-meta{font-size:9px;color:var(--text2);}
+.shelf-stock-bar{height:3px;background:#e2e8f0;border-radius:2px;margin-top:3px;overflow:hidden;}
+.shelf-stock-fill{height:100%;border-radius:2px;transition:width .3s;}
+.shelf-alert{font-size:9px;color:var(--red);font-weight:700;display:block;}
+.shelf-right{text-align:right;flex-shrink:0;}
+.shelf-price{font-size:11px;font-weight:800;}
+.shelf-stock{font-size:10px;color:var(--text2);}
+.restock-btn{padding:4px 8px;border-radius:6px;background:var(--orange);color:white;font-size:9px;font-weight:700;border:none;cursor:pointer;display:block;margin-top:3px;width:100%;font-family:'M PLUS Rounded 1c',sans-serif;}
+
+/* SHOP */
+.shop-timer{background:linear-gradient(135deg,#7c3aed,#a855f7);color:white;border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;}
+.shop-timer-val{font-size:18px;font-weight:800;}
+.shop-category{margin-bottom:12px;}
+.shop-cat-title{font-size:11px;font-weight:800;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;}
+.shop-item{display:flex;align-items:center;gap:8px;padding:9px;background:var(--card);border-radius:10px;margin-bottom:5px;border:1px solid var(--border);cursor:pointer;transition:all .15s;}
+.shop-item:active{transform:scale(.97);}
+.shop-item-emoji{font-size:22px;width:32px;text-align:center;flex-shrink:0;}
+.shop-item-info{flex:1;}
+.shop-item-name{font-size:12px;font-weight:700;}
+.shop-item-desc{font-size:10px;color:var(--text2);}
+.shop-item-badge{display:inline-block;font-size:9px;padding:2px 5px;border-radius:10px;font-weight:700;margin-top:2px;}
+.badge-normal{background:#e0f2fe;color:#0369a1;}
+.badge-good{background:#dcfce7;color:#166534;}
+.badge-premium{background:#fef3c7;color:#92400e;}
+.badge-luxury{background:#fae8ff;color:#6b21a8;}
+.shop-item-right{text-align:right;flex-shrink:0;}
+.shop-item-price{font-size:12px;font-weight:800;color:var(--blue);}
+.shop-item-sell{font-size:9px;color:var(--text3);}
+.shop-item-qty{font-size:10px;color:var(--text2);}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.stat-card{background:var(--card);border-radius:10px;padding:10px;border:1px solid var(--border);}
+.stat-card-label{font-size:9px;color:var(--text2);margin-bottom:3px;}
+.stat-card-val{font-size:18px;font-weight:800;}
+.repeat-bar-wrap{background:var(--card);border-radius:10px;padding:10px;border:1px solid var(--border);margin-bottom:8px;}
+.repeat-bar{height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden;}
+.repeat-bar-fill{height:100%;border-radius:6px;transition:width .5s;background:linear-gradient(90deg,#22c55e,#16a34a);}
+.log-entry{font-size:10px;padding:4px 0;border-bottom:1px solid var(--border);color:var(--text2);display:flex;gap:4px;}
+.log-entry:last-child{border-bottom:none;}
+
+/* ===== EMPLOYEE PANEL ===== */
+.emp-hero{background:linear-gradient(135deg,#7c3aed,#a855f7);border-radius:12px;padding:14px;color:white;margin-bottom:10px;}
+.emp-hero-title{font-size:15px;font-weight:800;margin-bottom:4px;}
+.emp-hero-sub{font-size:11px;opacity:.8;margin-bottom:10px;}
+.emp-hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.emp-hstat{background:rgba(255,255,255,0.15);border-radius:8px;padding:6px;text-align:center;}
+.emp-hstat-v{font-size:16px;font-weight:800;display:block;}
+.emp-hstat-l{font-size:9px;opacity:.8;display:block;}
+
+.emp-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:12px;margin-bottom:8px;position:relative;overflow:hidden;}
+.emp-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.emp-card.star1::before{background:linear-gradient(180deg,#94a3b8,#64748b);}
+.emp-card.star2::before{background:linear-gradient(180deg,#22c55e,#16a34a);}
+.emp-card.star3::before{background:linear-gradient(180deg,#3b82f6,#2563eb);}
+.emp-card.star4::before{background:linear-gradient(180deg,#a855f7,#7c3aed);}
+.emp-card.star5::before{background:linear-gradient(180deg,#f59e0b,#d97706);}
+.emp-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.emp-avatar{font-size:30px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;}
+.emp-name{font-size:13px;font-weight:800;}
+.emp-stars{font-size:13px;}
+.emp-role{font-size:10px;color:var(--text2);}
+.emp-desc{font-size:10px;color:var(--text2);margin-bottom:8px;line-height:1.5;}
+.emp-effects{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.emp-effect-chip{font-size:9px;padding:2px 7px;border-radius:10px;font-weight:700;}
+.emp-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:8px;}
+.emp-stat-mini{background:var(--bg);border-radius:6px;padding:5px;text-align:center;}
+.emp-stat-mini-v{font-size:13px;font-weight:800;display:block;}
+.emp-stat-mini-l{font-size:8px;color:var(--text2);display:block;}
+.hire-btn{width:100%;padding:9px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;transition:all .15s;}
+.hire-btn:active{transform:scale(.97);}
+.hire-btn.can-hire{background:linear-gradient(135deg,var(--purple),#7c3aed);color:white;}
+.hire-btn.hired{background:var(--bg);color:var(--text3);cursor:not-allowed;}
+.fire-btn{width:100%;padding:7px;border-radius:8px;border:1px solid var(--red);font-size:11px;font-weight:700;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;color:var(--red);background:none;margin-top:4px;transition:all .15s;}
+.fire-btn:active{transform:scale(.97);}
+
+/* ===== BRANCH PANEL ===== */
+.branch-locked{text-align:center;padding:30px 20px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:12px;margin-bottom:10px;border:1px solid #fbbf24;}
+.branch-locked-icon{font-size:48px;margin-bottom:10px;}
+.branch-locked-title{font-size:16px;font-weight:800;color:#92400e;margin-bottom:6px;}
+.branch-locked-desc{font-size:12px;color:#a16207;margin-bottom:14px;line-height:1.6;}
+.unlock-btn{padding:12px 28px;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:white;font-size:13px;font-weight:800;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;transition:all .15s;}
+.unlock-btn:active{transform:scale(.97);}
+.unlock-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+.branch-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:12px;margin-bottom:10px;position:relative;}
+.branch-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.branch-icon{font-size:32px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#dbeafe,#eff6ff);border-radius:10px;}
+.branch-name{font-size:14px;font-weight:800;}
+.branch-status-badge{font-size:10px;padding:3px 8px;border-radius:10px;font-weight:700;}
+.status-open{background:#dcfce7;color:#166534;}
+.status-closed{background:#fee2e2;color:#991b1b;}
+.branch-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;}
+.branch-stat{background:var(--bg);border-radius:8px;padding:7px;text-align:center;}
+.branch-stat-v{font-size:14px;font-weight:800;display:block;}
+.branch-stat-l{font-size:9px;color:var(--text2);display:block;}
+.branch-log{font-size:10px;color:var(--text2);line-height:1.7;max-height:80px;overflow:hidden;}
+.open-branch-btn{width:100%;padding:10px;border-radius:8px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:white;font-size:12px;font-weight:700;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;transition:all .15s;}
+.open-branch-btn:active{transform:scale(.97);}
+.open-branch-btn:disabled{opacity:.4;cursor:not-allowed;}
+.open-branch-btn.close-btn{background:linear-gradient(135deg,var(--red),#dc2626);}
+
+/* MODAL */
+#modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:flex-end;justify-content:center;}
+#modal-overlay.show{display:flex;}
+#modal{background:var(--surface);border-radius:20px 20px 0 0;padding:18px;width:100%;max-width:500px;animation:slideUp .25s ease;max-height:80vh;overflow-y:auto;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-title{font-size:15px;font-weight:800;margin-bottom:3px;}
+.modal-sub{font-size:10px;color:var(--text2);margin-bottom:12px;}
+.modal-info{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.modal-badge{background:var(--bg);border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;flex:1;min-width:70px;text-align:center;}
+.modal-badge span{display:block;font-size:9px;font-weight:400;color:var(--text2);}
+.qty-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;justify-content:center;}
+.qty-btn{width:42px;height:42px;border-radius:50%;border:2px solid var(--border);background:var(--surface);font-size:20px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);font-family:'M PLUS Rounded 1c',sans-serif;}
+.qty-val{font-size:26px;font-weight:800;min-width:55px;text-align:center;}
+.qty-total{text-align:center;font-size:12px;color:var(--text2);margin-bottom:12px;}
+.qty-total strong{color:var(--blue);font-size:15px;}
+.modal-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.modal-btn{padding:12px;border-radius:10px;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;}
+.modal-btn-cancel{background:var(--bg);color:var(--text2);}
+.modal-btn-buy{background:linear-gradient(135deg,var(--blue),var(--blue-dark));color:white;}
+.modal-btn-buy:disabled{opacity:.4;cursor:not-allowed;}
+
+/* TOAST */
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-100px);background:#1e293b;color:white;padding:9px 18px;border-radius:30px;font-size:11px;font-weight:700;z-index:3000;transition:transform .3s;pointer-events:none;white-space:nowrap;max-width:90vw;text-align:center;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* OVERLAYS */
+#shop-refresh{display:none;position:absolute;inset:0;background:rgba(124,58,237,.92);z-index:500;align-items:center;justify-content:center;flex-direction:column;color:white;text-align:center;padding:20px;}
+#shop-refresh.show{display:flex;}
+.refresh-btn{background:white;color:#7c3aed;padding:11px 28px;border-radius:30px;font-size:14px;font-weight:800;border:none;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;}
+#dayend{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:3000;align-items:center;justify-content:center;flex-direction:column;color:white;text-align:center;padding:20px;}
+#dayend.show{display:flex;}
+.dayend-card{background:#1e293b;border-radius:20px;padding:24px;width:100%;max-width:360px;}
+.dayend-title{font-size:19px;font-weight:800;margin-bottom:3px;}
+.dayend-sub{font-size:11px;opacity:.6;margin-bottom:16px;}
+.dayend-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.dayend-stat{background:rgba(255,255,255,.08);border-radius:10px;padding:10px;}
+.dayend-stat-label{font-size:9px;opacity:.6;display:block;margin-bottom:3px;}
+.dayend-stat-val{font-size:17px;font-weight:800;}
+.dayend-btn{background:linear-gradient(135deg,#3b82f6,#2563eb);color:white;padding:13px 28px;border-radius:12px;font-size:14px;font-weight:800;border:none;cursor:pointer;width:100%;font-family:'M PLUS Rounded 1c',sans-serif;}
+
+/* AUTO-BUY TICKER */
+.auto-ticker{background:linear-gradient(90deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:8px;padding:6px 10px;font-size:10px;color:#065f46;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+
+/* STAR COLORS */
+.star1-color{color:#64748b;}
+.star2-color{color:#22c55e;}
+.star3-color{color:#3b82f6;}
+.star4-color{color:#a855f7;}
+.star5-color{color:#f59e0b;}
+
+@media(max-width:380px){
+  .header-stats{grid-template-columns:repeat(2,1fr);}
+  .hstat:nth-child(3),.hstat:nth-child(4){display:none;}
+}
+
+/* ===== SAVE BUTTON (fixed) ===== */
+#save-fab{
+  position:fixed;bottom:16px;right:16px;z-index:800;
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,#16a34a,#22c55e);
+  color:white;font-size:22px;border:none;cursor:pointer;
+  box-shadow:0 4px 14px rgba(22,163,74,0.5);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .15s,box-shadow .15s;
+  font-family:'M PLUS Rounded 1c',sans-serif;
+}
+#save-fab:active{transform:scale(.9);}
+#save-fab.saving{background:linear-gradient(135deg,#0369a1,#3b82f6);}
+
+/* ===== SAVE PANEL ===== */
+.save-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:12px;margin-bottom:10px;}
+.save-slot{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border-radius:10px;margin-bottom:8px;border:1px solid var(--border);}
+.save-slot-icon{font-size:26px;width:38px;text-align:center;flex-shrink:0;}
+.save-slot-info{flex:1;min-width:0;}
+.save-slot-name{font-size:12px;font-weight:700;}
+.save-slot-meta{font-size:10px;color:var(--text2);margin-top:2px;}
+.save-slot-btns{display:flex;gap:6px;flex-shrink:0;}
+.ss-btn{padding:6px 10px;border-radius:7px;font-size:11px;font-weight:700;border:none;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;transition:all .15s;}
+.ss-btn:active{transform:scale(.95);}
+.ss-btn-save{background:linear-gradient(135deg,#16a34a,#22c55e);color:white;}
+.ss-btn-load{background:linear-gradient(135deg,#2563eb,#3b82f6);color:white;}
+.ss-btn-del{background:var(--border);color:var(--text3);}
+.ss-btn-del:hover{background:#fee2e2;color:var(--red);}
+.save-empty{color:var(--text3);font-size:11px;font-style:italic;}
+.auto-save-badge{display:inline-flex;align-items:center;gap:4px;background:#dcfce7;color:#166534;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+
+/* Confirm overlay */
+#confirm-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;align-items:center;justify-content:center;padding:20px;}
+#confirm-overlay.show{display:flex;}
+#confirm-box{background:var(--surface);border-radius:16px;padding:22px;width:100%;max-width:320px;text-align:center;}
+.confirm-title{font-size:15px;font-weight:800;margin-bottom:6px;}
+.confirm-msg{font-size:12px;color:var(--text2);margin-bottom:18px;line-height:1.6;}
+.confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.confirm-btn{padding:11px;border-radius:10px;font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:'M PLUS Rounded 1c',sans-serif;}
+.confirm-ok{background:linear-gradient(135deg,var(--red),#dc2626);color:white;}
+.confirm-cancel{background:var(--bg);color:var(--text2);}
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="header">
+    <div class="header-top">
+      <div class="store-name" id="store-name-display">🏪 マイコンビニ 本店</div>
+      <div class="header-time">
+        <div id="day-label">1日目</div>
+        <div id="time-label">00:00</div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="hstat"><span class="hstat-label">💰 所持金</span><span class="hstat-val" id="h-money">¥1,000</span></div>
+      <div class="hstat"><span class="hstat-label">📈 本日売上</span><span class="hstat-val" id="h-sales">¥0</span></div>
+      <div class="hstat"><span class="hstat-label">👥 リピート率</span><span class="hstat-val" id="h-repeat">80%</span></div>
+      <div class="hstat"><span class="hstat-label">👔 従業員</span><span class="hstat-val" id="h-staff">0人</span></div>
+    </div>
+  </div>
+  <div id="timebar-wrap"><div id="timebar"></div></div>
+
+  <div id="tabnav">
+    <button class="tab active" data-tab="shelf"><span class="tab-icon">🏬</span>店内</button>
+    <button class="tab" data-tab="shop"><span class="tab-icon">🛒</span>仕入れ</button>
+    <button class="tab" data-tab="employee"><span class="tab-icon">👔</span>従業員</button>
+    <button class="tab" data-tab="branch"><span class="tab-icon">🏢</span>新店舗</button>
+    <button class="tab" data-tab="stats"><span class="tab-icon">📊</span>分析</button>
+    <button class="tab" data-tab="save"><span class="tab-icon">💾</span>セーブ</button>
+  </div>
+
+  <div id="content">
+    <!-- SHELF -->
+    <div class="panel active" id="panel-shelf">
+      <div id="auto-ticker-area"></div>
+      <div class="card" style="background:linear-gradient(135deg,#dbeafe,#eff6ff);border-color:#bfdbfe;">
+        <div style="font-size:11px;font-weight:700;color:#1e40af;margin-bottom:4px;">📦 品出しガイド</div>
+        <div style="font-size:10px;color:#3730a3;line-height:1.6;">在庫が少なくなると⚠️警告が出ます。品出しボタンを押して補充しましょう。従業員がいると自動で仕入れてくれます！</div>
+      </div>
+      <div id="shelf-container"></div>
+    </div>
+
+    <!-- SHOP -->
+    <div class="panel" id="panel-shop">
+      <div class="shop-timer">
+        <div><div style="font-size:10px;opacity:.85;">次の入荷まで</div><div class="shop-timer-val" id="shop-countdown">5:00</div></div>
+        <div style="font-size:10px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:12px;">🔄 12時間ごと</div>
+      </div>
+      <div id="shop-container"></div>
+    </div>
+
+    <!-- EMPLOYEE -->
+    <div class="panel" id="panel-employee">
+      <div class="emp-hero">
+        <div class="emp-hero-title">👔 スタッフ管理</div>
+        <div class="emp-hero-sub">従業員を雇って店を自動化・強化しよう！☆が高いほど優秀！</div>
+        <div class="emp-hero-stats">
+          <div class="emp-hstat"><span class="emp-hstat-v" id="emp-count">0</span><span class="emp-hstat-l">雇用数</span></div>
+          <div class="emp-hstat"><span class="emp-hstat-v" id="emp-repeat-bonus">+0%</span><span class="emp-hstat-l">リピート補正</span></div>
+          <div class="emp-hstat"><span class="emp-hstat-v" id="emp-auto-count">0</span><span class="emp-hstat-l">自動仕入れ</span></div>
+        </div>
+      </div>
+      <div id="employee-list"></div>
+    </div>
+
+    <!-- BRANCH -->
+    <div class="panel" id="panel-branch">
+      <div id="branch-container"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="panel" id="panel-stats">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-card-label">💰 総売上</div><div class="stat-card-val" id="s-total">¥0</div></div>
+        <div class="stat-card"><div class="stat-card-label">🛍 販売数</div><div class="stat-card-val" id="s-sold">0個</div></div>
+        <div class="stat-card"><div class="stat-card-label">😤 機会損失</div><div class="stat-card-val" id="s-lost">0回</div></div>
+        <div class="stat-card"><div class="stat-card-label">📦 仕入れ費</div><div class="stat-card-val" id="s-cost">¥0</div></div>
+      </div>
+      <div class="repeat-bar-wrap">
+        <div style="font-size:11px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;"><span>👥 リピート率</span><span id="s-repeat-val">80%</span></div>
+        <div class="repeat-bar"><div class="repeat-bar-fill" id="s-repeat-bar" style="width:80%"></div></div>
+      </div>
+      <div class="card"><div class="card-title">🗒 お客様ログ</div><div id="customer-log-list"></div></div>
+    </div>
+
+    <!-- SAVE -->
+    <div class="panel" id="panel-save">
+      <div class="card" style="background:linear-gradient(135deg,#dcfce7,#f0fdf4);border-color:#86efac;margin-bottom:10px;">
+        <div style="font-size:12px;font-weight:800;color:#166534;margin-bottom:4px;">💾 セーブ・ロード</div>
+        <div style="font-size:10px;color:#15803d;line-height:1.6;margin-bottom:8px;">スロット1〜3に好きなタイミングで保存できます。ゲームは<strong>30秒ごとに自動セーブ</strong>（スロット0）されます。</div>
+        <div class="auto-save-badge">🔄 自動セーブ: スロット0に保存中</div>
+      </div>
+
+      <!-- AUTO SAVE SLOT -->
+      <div class="save-card">
+        <div style="font-size:11px;font-weight:800;color:var(--text2);margin-bottom:8px;letter-spacing:1px;">🔄 自動セーブ</div>
+        <div class="save-slot" id="autosave-slot">
+          <div class="save-slot-icon">💾</div>
+          <div class="save-slot-info">
+            <div class="save-slot-name">自動セーブ</div>
+            <div class="save-slot-meta save-empty">データなし</div>
+          </div>
+          <div class="save-slot-btns">
+            <button class="ss-btn ss-btn-load" data-loadslot="0">ロード</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANUAL SAVE SLOTS 1-3 -->
+      <div class="save-card">
+        <div style="font-size:11px;font-weight:800;color:var(--text2);margin-bottom:8px;letter-spacing:1px;">📁 手動セーブスロット</div>
+        <div id="save-slots-container"></div>
+      </div>
+
+      <!-- DANGER ZONE -->
+      <div class="save-card" style="border-color:#fecaca;">
+        <div style="font-size:11px;font-weight:800;color:var(--red);margin-bottom:8px;">⚠ データ削除</div>
+        <button class="ss-btn" style="background:linear-gradient(135deg,#dc2626,#ef4444);color:white;width:100%;padding:10px;font-size:12px;" id="reset-all-btn">🗑 全データを初期化してリセット</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS / OVERLAYS -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div class="modal-title" id="modal-title">仕入れ</div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <div class="modal-info">
+      <div class="modal-badge" id="modal-stock-badge">-- <span>現在在庫</span></div>
+      <div class="modal-badge" id="modal-capacity-badge">-- <span>最大容量</span></div>
+      <div class="modal-badge" id="modal-price-badge">-- <span>仕入れ単価</span></div>
+    </div>
+    <div class="qty-row">
+      <button class="qty-btn" id="qty-minus">－</button>
+      <div class="qty-val" id="qty-display">1</div>
+      <button class="qty-btn" id="qty-plus">＋</button>
+    </div>
+    <div class="qty-total">合計: <strong id="qty-total-price">¥0</strong>（残高: <span id="qty-balance">¥0</span>）</div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" id="modal-cancel">キャンセル</button>
+      <button class="modal-btn modal-btn-buy" id="modal-confirm">仕入れ実行</button>
+    </div>
+  </div>
+</div>
+
+<div id="shop-refresh" style="display:none;">
+  <div style="font-size:48px;margin-bottom:10px;">🚚</div>
+  <div style="font-size:20px;font-weight:800;margin-bottom:6px;">新商品が入荷！</div>
+  <div style="font-size:12px;opacity:.8;margin-bottom:18px;">卸売業者から新たな品物が届きました</div>
+  <button class="refresh-btn" id="shop-refresh-btn">確認する</button>
+</div>
+
+<div id="dayend">
+  <div class="dayend-card">
+    <div class="dayend-title">🌙 閉店時間</div>
+    <div class="dayend-sub" id="dayend-day">1日目終了</div>
+    <div class="dayend-stats" id="dayend-stats"></div>
+    <button class="dayend-btn" id="dayend-btn">翌日へ →</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- SAVE FAB (quick save button) -->
+<button id="save-fab" title="クイックセーブ">💾</button>
+
+<!-- CONFIRM OVERLAY -->
+<div id="confirm-overlay">
+  <div id="confirm-box">
+    <div class="confirm-title" id="confirm-title">確認</div>
+    <div class="confirm-msg" id="confirm-msg">本当に実行しますか？</div>
+    <div class="confirm-btns">
+      <button class="confirm-btn confirm-cancel" id="confirm-cancel-btn">キャンセル</button>
+      <button class="confirm-btn confirm-ok" id="confirm-ok-btn">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// =========================================================
+// PRODUCT CATALOG
+// =========================================================
+const PC = [
+  {id:'snack1', cat:'お菓子', emoji:'🍫', name:'チョコレート',      desc:'定番チョコ',         grade:'normal',  bp:80,  sp:120, demand:7, cap:20, rw:5},
+  {id:'snack2', cat:'お菓子', emoji:'🍫', name:'プレミアムチョコ',  desc:'高カカオの逸品',     grade:'good',    bp:150, sp:230, demand:5, cap:15, rw:4},
+  {id:'snack3', cat:'お菓子', emoji:'🍪', name:'クッキー',           desc:'サクサク食感',       grade:'normal',  bp:100, sp:150, demand:6, cap:20, rw:5},
+  {id:'snack4', cat:'お菓子', emoji:'🍿', name:'ポップコーン',       desc:'映画の定番',         grade:'normal',  bp:120, sp:180, demand:5, cap:15, rw:4},
+  {id:'snack5', cat:'お菓子', emoji:'🧀', name:'チーズスナック',     desc:'濃厚な味わい',       grade:'good',    bp:130, sp:200, demand:6, cap:18, rw:4},
+  {id:'snack6', cat:'お菓子', emoji:'🍬', name:'キャンディー',       desc:'彩り豊か',           grade:'normal',  bp:50,  sp:80,  demand:4, cap:25, rw:6},
+  {id:'sweet1', cat:'スイーツ', emoji:'🍰', name:'ショートケーキ',  desc:'苺のデコレーション', grade:'good',    bp:280, sp:420, demand:5, cap:10, rw:3},
+  {id:'sweet2', cat:'スイーツ', emoji:'🎂', name:'チーズケーキ',    desc:'濃厚な口どけ',       grade:'good',    bp:250, sp:380, demand:5, cap:10, rw:3},
+  {id:'sweet3', cat:'スイーツ', emoji:'🍮', name:'プリン',           desc:'昔ながらの味',       grade:'normal',  bp:120, sp:180, demand:7, cap:15, rw:4},
+  {id:'sweet4', cat:'スイーツ', emoji:'🍮', name:'高級プリン',       desc:'とろとろ食感',       grade:'premium', bp:220, sp:350, demand:4, cap:10, rw:3},
+  {id:'sweet5', cat:'スイーツ', emoji:'🍩', name:'ドーナツ',         desc:'揚げたて風味',       grade:'normal',  bp:100, sp:150, demand:6, cap:15, rw:4},
+  {id:'sweet6', cat:'スイーツ', emoji:'🍡', name:'みたらし団子',     desc:'和の甘さ',           grade:'normal',  bp:80,  sp:120, demand:5, cap:20, rw:5},
+  {id:'sweet7', cat:'スイーツ', emoji:'🧇', name:'どら焼き',         desc:'あんこたっぷり',     grade:'good',    bp:130, sp:200, demand:5, cap:15, rw:4},
+  {id:'sweet8', cat:'スイーツ', emoji:'🍰', name:'ガトーショコラ',   desc:'職人仕立ての逸品',   grade:'luxury',  bp:380, sp:600, demand:2, cap:6,  rw:2},
+  {id:'tb1',    cat:'タバコ', emoji:'🚬', name:'メビウス',           desc:'定番の一本',         grade:'normal',  bp:420, sp:580, demand:6, cap:20, rw:5},
+  {id:'tb2',    cat:'タバコ', emoji:'🚬', name:'マルボロ',           desc:'力強い味わい',       grade:'normal',  bp:430, sp:600, demand:5, cap:20, rw:5},
+  {id:'tb3',    cat:'タバコ', emoji:'🚬', name:'プルーム',           desc:'加熱式たばこ',       grade:'good',    bp:520, sp:720, demand:4, cap:15, rw:4},
+  {id:'on1',    cat:'おにぎり', emoji:'🍙', name:'鮭おにぎり',       desc:'定番の塩鮭',         grade:'normal',  bp:90,  sp:130, demand:9, cap:25, rw:7},
+  {id:'on2',    cat:'おにぎり', emoji:'🍙', name:'ツナマヨ',          desc:'大人気の定番',       grade:'normal',  bp:90,  sp:130, demand:10,cap:25, rw:7},
+  {id:'on3',    cat:'おにぎり', emoji:'🍙', name:'梅おにぎり',        desc:'さっぱり酸味',       grade:'normal',  bp:80,  sp:120, demand:7, cap:25, rw:7},
+  {id:'on4',    cat:'おにぎり', emoji:'🍙', name:'炙り明太子',        desc:'香ばしい一品',       grade:'good',    bp:130, sp:200, demand:7, cap:20, rw:6},
+  {id:'on5',    cat:'おにぎり', emoji:'🍙', name:'黒毛和牛おにぎり',  desc:'贅沢な食べごたえ',  grade:'premium', bp:220, sp:350, demand:4, cap:12, rw:4},
+  {id:'ice1',   cat:'アイス', emoji:'🍦', name:'バニラアイス',       desc:'定番の白',           grade:'normal',  bp:80,  sp:120, demand:8, cap:20, rw:5},
+  {id:'ice2',   cat:'アイス', emoji:'🍨', name:'チョコバー',         desc:'コーティングが美味', grade:'normal',  bp:90,  sp:140, demand:7, cap:20, rw:5},
+  {id:'ice3',   cat:'アイス', emoji:'🍦', name:'ハーゲンダッツ',     desc:'プレミアムの極み',   grade:'premium', bp:250, sp:380, demand:5, cap:12, rw:4},
+  {id:'ice4',   cat:'アイス', emoji:'🍨', name:'塩キャラメル',       desc:'絶妙な甘さと塩み',   grade:'good',    bp:130, sp:200, demand:6, cap:15, rw:4},
+  {id:'ice5',   cat:'アイス', emoji:'🍡', name:'抹茶アイス',         desc:'上品な和の風味',     grade:'good',    bp:140, sp:220, demand:5, cap:15, rw:4},
+  {id:'alc1',   cat:'お酒', emoji:'🍺', name:'ビール350ml',         desc:'定番の一杯',         grade:'normal',  bp:150, sp:220, demand:8, cap:24, rw:6},
+  {id:'alc2',   cat:'お酒', emoji:'🍺', name:'プレミアムビール',   desc:'職人醸造',           grade:'good',    bp:220, sp:330, demand:5, cap:18, rw:5},
+  {id:'alc3',   cat:'お酒', emoji:'🥃', name:'チューハイ',          desc:'爽快な飲み口',       grade:'normal',  bp:130, sp:190, demand:7, cap:24, rw:6},
+  {id:'alc4',   cat:'お酒', emoji:'🍷', name:'ワイン(小瓶)',       desc:'選び抜いたブドウ',   grade:'good',    bp:380, sp:580, demand:3, cap:12, rw:3},
+  {id:'alc5',   cat:'お酒', emoji:'🥃', name:'ハイボール缶',       desc:'大人の缶ハイ',       grade:'normal',  bp:140, sp:210, demand:7, cap:24, rw:6},
+  {id:'alc6',   cat:'お酒', emoji:'🍶', name:'日本酒(一合)',       desc:'純米仕込み',         grade:'premium', bp:450, sp:680, demand:3, cap:10, rw:3},
+  {id:'dr1',    cat:'飲み物', emoji:'☕', name:'缶コーヒー',         desc:'定番の甘さ',         grade:'normal',  bp:90,  sp:130, demand:9, cap:30, rw:8},
+  {id:'dr2',    cat:'飲み物', emoji:'🧃', name:'野菜ジュース',       desc:'健康志向に人気',     grade:'normal',  bp:100, sp:150, demand:6, cap:25, rw:6},
+  {id:'dr3',    cat:'飲み物', emoji:'💧', name:'ミネラルウォーター', desc:'純水の安心感',       grade:'normal',  bp:60,  sp:100, demand:8, cap:30, rw:8},
+  {id:'dr4',    cat:'飲み物', emoji:'🧋', name:'タピオカドリンク',   desc:'SNS映えの一杯',     grade:'good',    bp:200, sp:300, demand:5, cap:15, rw:4},
+  {id:'dr5',    cat:'飲み物', emoji:'🍵', name:'緑茶ペット',         desc:'食事にも合う',       grade:'normal',  bp:80,  sp:120, demand:8, cap:30, rw:8},
+  {id:'dr6',    cat:'飲み物', emoji:'☕', name:'コンビニコーヒー',   desc:'挽きたてアロマ',     grade:'good',    bp:100, sp:160, demand:9, cap:30, rw:8},
+  {id:'bn1',    cat:'弁当', emoji:'🍱', name:'唐揚げ弁当',          desc:'ガッツリ系人気No1',  grade:'normal',  bp:280, sp:420, demand:8, cap:12, rw:4},
+  {id:'bn2',    cat:'弁当', emoji:'🍱', name:'幕の内弁当',          desc:'バランス重視',       grade:'normal',  bp:320, sp:480, demand:7, cap:12, rw:4},
+  {id:'bn3',    cat:'弁当', emoji:'🍱', name:'豚角煮弁当',          desc:'とろとろ食感',       grade:'good',    bp:400, sp:600, demand:5, cap:10, rw:3},
+  {id:'bn4',    cat:'弁当', emoji:'🍱', name:'海鮮ちらし',          desc:'新鮮な海の幸',       grade:'premium', bp:580, sp:880, demand:3, cap:8,  rw:2},
+  {id:'misc1',  cat:'その他', emoji:'📰', name:'週刊誌',             desc:'最新の話題',         grade:'normal',  bp:250, sp:350, demand:4, cap:10, rw:3},
+  {id:'misc2',  cat:'その他', emoji:'🔋', name:'電池(単三)',         desc:'緊急時の必需品',     grade:'normal',  bp:300, sp:450, demand:3, cap:10, rw:2},
+  {id:'misc3',  cat:'その他', emoji:'💊', name:'風邪薬',             desc:'体調管理に必須',     grade:'good',    bp:480, sp:720, demand:3, cap:8,  rw:2},
+];
+
+const GRADE_LABELS = {normal:'普通', good:'上質', premium:'プレミアム', luxury:'高級'};
+const GRADE_BADGE  = {normal:'badge-normal', good:'badge-good', premium:'badge-premium', luxury:'badge-luxury'};
+const GRADE_WEIGHT = {normal:1, good:1.5, premium:2, luxury:2.5};
+const SATISFACTION = {normal:0.1, good:0.2, premium:0.3, luxury:0.5};
+const CATS = ['おにぎり','弁当','飲み物','スイーツ','お菓子','アイス','タバコ','お酒','その他'];
+const CAT_EMOJI = {お菓子:'🍫',スイーツ:'🍰',タバコ:'🚬',おにぎり:'🍙',アイス:'🍦',お酒:'🍺',飲み物:'☕',弁当:'🍱',その他:'🛍'};
+
+// =========================================================
+// EMPLOYEE DEFINITIONS
+// =========================================================
+const EMP_DEFS = [
+  {
+    id:'emp1', name:'田中さん', avatar:'👨', stars:1,
+    hireCost:3000, salary:0,
+    role:'品出しアシスタント',
+    desc:'在庫が少ない商品を定期的にチェックして報告してくれます。仕入れは手動。',
+    effects:[{label:'⚠ 品切れ警告',color:'#fee2e2',tc:'#991b1b'},{label:'👥 +2% リピート',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:2, autoBuy:false, autoBuyGrade:null, branchWorker:false
+  },
+  {
+    id:'emp2', name:'佐藤さん', avatar:'👩', stars:2,
+    hireCost:8000, salary:0,
+    role:'仕入れアシスタント',
+    desc:'在庫が少ない「普通」グレードの商品を自動で仕入れてくれます！お金は手元から引かれます。',
+    effects:[{label:'🤖 自動仕入れ(普通)',color:'#dbeafe',tc:'#1e40af'},{label:'👥 +5% リピート',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:5, autoBuy:true, autoBuyGrade:['normal'], branchWorker:false
+  },
+  {
+    id:'emp3', name:'鈴木さん', avatar:'👨‍💼', stars:3,
+    hireCost:20000, salary:0,
+    role:'仕入れマネージャー',
+    desc:'普通・上質グレードの商品を自動仕入れ。品揃えも判断して優先順位をつけます。',
+    effects:[{label:'🤖 自動仕入れ(普通〜上質)',color:'#dbeafe',tc:'#1e40af'},{label:'👥 +10% リピート',color:'#dcfce7',tc:'#166534'},{label:'📊 仕入れ最適化',color:'#fef3c7',tc:'#92400e'}],
+    repeatBonus:10, autoBuy:true, autoBuyGrade:['normal','good'], branchWorker:false
+  },
+  {
+    id:'emp4', name:'山田さん', avatar:'👩‍💼', stars:4,
+    hireCost:50000, salary:0,
+    role:'上級バイヤー',
+    desc:'全グレードの商品を自動仕入れ。プレミアム商品も積極的に調達します！',
+    effects:[{label:'🤖 全グレード自動仕入れ',color:'#dbeafe',tc:'#1e40af'},{label:'👥 +18% リピート',color:'#dcfce7',tc:'#166534'},{label:'💎 プレミアム優先',color:'#fae8ff',tc:'#6b21a8'}],
+    repeatBonus:18, autoBuy:true, autoBuyGrade:['normal','good','premium'], branchWorker:false
+  },
+  {
+    id:'emp5', name:'中村さん', avatar:'🧑‍🏫', stars:5,
+    hireCost:120000, salary:0,
+    role:'エグゼクティブバイヤー',
+    desc:'最高級含む全商品を最適なタイミングで自動仕入れ。リピート率を大幅に向上させます！',
+    effects:[{label:'🤖 全自動仕入れ(最高)',color:'#dbeafe',tc:'#1e40af'},{label:'👥 +30% リピート',color:'#dcfce7',tc:'#166534'},{label:'⭐ 高級品最優先',color:'#fef3c7',tc:'#92400e'},{label:'🎯 需要予測',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:30, autoBuy:true, autoBuyGrade:['normal','good','premium','luxury'], branchWorker:false
+  },
+  // Branch workers (can be assigned to new stores)
+  {
+    id:'emp6', name:'伊藤さん', avatar:'👨‍🍳', stars:2,
+    hireCost:10000, salary:0,
+    role:'新店舗スタッフ',
+    desc:'新店舗に配置できます。自動で仕入れ・接客を行い、お金を稼いでくれます。新店舗解放に必要！',
+    effects:[{label:'🏪 新店舗勤務可能',color:'#fef3c7',tc:'#92400e'},{label:'👥 +5% リピート',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:5, autoBuy:false, autoBuyGrade:null, branchWorker:true
+  },
+  {
+    id:'emp7', name:'加藤さん', avatar:'👩‍🍳', stars:3,
+    hireCost:25000, salary:0,
+    role:'新店舗マネージャー',
+    desc:'新店舗に配置できる優秀な管理者。売上・仕入れ効率が高く、収益が安定します。',
+    effects:[{label:'🏪 新店舗管理者',color:'#fef3c7',tc:'#92400e'},{label:'🤖 自動仕入れ',color:'#dbeafe',tc:'#1e40af'},{label:'👥 +12% リピート',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:12, autoBuy:true, autoBuyGrade:['normal','good'], branchWorker:true
+  },
+  {
+    id:'emp8', name:'渡辺さん', avatar:'🧑‍💼', stars:4,
+    hireCost:60000, salary:0,
+    role:'敏腕店長',
+    desc:'新店舗の売上を最大化する敏腕店長。高級品も取り扱い、地域No.1の店を作ります！',
+    effects:[{label:'🏪 敏腕店長',color:'#fef3c7',tc:'#92400e'},{label:'💰 売上+30%',color:'#dcfce7',tc:'#166534'},{label:'👥 +20% リピート',color:'#dcfce7',tc:'#166534'}],
+    repeatBonus:20, autoBuy:true, autoBuyGrade:['normal','good','premium'], branchWorker:true
+  },
+];
+
+// =========================================================
+// BRANCH DEFINITIONS
+// =========================================================
+const BRANCH_DEFS = [
+  {id:'br1', name:'東口店', emoji:'🏪', unlockCost:50000, minStaff:5, baseIncome:200, desc:'駅の東口近くにある小さな店舗。通勤客が多く来店します。'},
+  {id:'br2', name:'商店街店', emoji:'🏬', unlockCost:150000, minStaff:5, baseIncome:500, desc:'賑やかな商店街の一角。買い物客で常ににぎわっています。'},
+  {id:'br3', name:'郊外大型店', emoji:'🏢', unlockCost:400000, minStaff:5, baseIncome:1200, desc:'郊外の大型店舗。駐車場完備で家族連れに人気です。'},
+];
+
+// =========================================================
+// GAME STATE
+// =========================================================
+const G = {
+  money: 1000,
+  day: 1,
+  dayDuration: 600,    // 10 min real = 1 game day
+  halfDayDuration: 300, // 5 min real = 12 game hours
+  dayTimer: 0,
+  halfAccum: 0,
+  isRunning: false,
+  inventory: {},       // main store inventory
+  shopRotation: [],
+  totalSales: 0,
+  todaySales: 0,
+  totalSold: 0,
+  lostOpportunities: 0,
+  totalCost: 0,
+  repeatRate: 80,
+  customerLog: [],
+  // Employee system
+  hiredEmployees: [],  // array of emp ids
+  // Branch system
+  branchUnlockProgress: false, // has user unlocked branch feature?
+  branches: [],        // [{defId, assignedEmpId, isOpen, income, log}]
+  branchIncome: 0,
+  totalBranchIncome: 0,
+};
+
+let customerAccum = 0;
+let autoAccum = 0;
+let branchAccum = 0;
+
+// =========================================================
+// HELPERS
+// =========================================================
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return '¥' + Math.floor(n).toLocaleString(); }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function gp(id){ return PC.find(p=>p.id===id); }
+function stock(id){ return G.inventory[id]||0; }
+
+// Get total repeat bonus from hired employees
+function getEmpRepeatBonus(){
+  return G.hiredEmployees.reduce((sum,eid)=>{
+    const def = EMP_DEFS.find(e=>e.id===eid);
+    return sum + (def ? def.repeatBonus : 0);
+  },0);
+}
+
+// Get best auto-buy grades across all hired employees (main store)
+function getAutoBuyGrades(){
+  const grades = new Set();
+  G.hiredEmployees.forEach(eid=>{
+    const def = EMP_DEFS.find(e=>e.id===eid);
+    if(def && def.autoBuy && !def.branchWorker && def.autoBuyGrade){
+      def.autoBuyGrade.forEach(g=>grades.add(g));
+    }
+  });
+  return [...grades];
+}
+
+// Count branch workers hired
+function getBranchWorkerCount(){
+  return G.hiredEmployees.filter(eid=>{
+    const def = EMP_DEFS.find(e=>e.id===eid);
+    return def && def.branchWorker;
+  }).length;
+}
+
+// Stars display
+function stars(n){
+  const colors = {1:'#94a3b8',2:'#22c55e',3:'#3b82f6',4:'#a855f7',5:'#f59e0b'};
+  const c = colors[n]||'#94a3b8';
+  return `<span style="color:${c}">${'★'.repeat(n)}${'☆'.repeat(5-n)}</span>`;
+}
+
+// =========================================================
+// TOAST
+// =========================================================
+let toastT = null;
+function showToast(msg,dur=2200){
+  const el=$('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),dur);
+}
+
+// =========================================================
+// SHOP ROTATION
+// =========================================================
+function rotateShop(){
+  const all = PC.map(p=>p.id);
+  const cnt = 12 + Math.floor(Math.random()*7);
+  G.shopRotation = [...all].sort(()=>Math.random()-.5).slice(0,cnt);
+  G.halfAccum = 0;
+  $('shop-refresh').style.display = 'none';
+  renderShop();
+}
+
+// =========================================================
+// AUTO-BUY (employee AI)
+// =========================================================
+const AUTO_BUY_INTERVAL = 15; // every 15 real seconds
+
+function runAutoBuy(){
+  const grades = getAutoBuyGrades();
+  if(grades.length === 0) return;
+  const shopIds = new Set(G.shopRotation);
+  let bought = [];
+
+  PC.forEach(p=>{
+    if(!shopIds.has(p.id)) return;
+    if(!grades.includes(p.grade)) return;
+    if(stock(p.id) >= p.rw + 3) return; // already sufficient
+    const need = Math.max(1, p.cap - stock(p.id));
+    const canBuy = Math.floor(G.money / p.bp);
+    const qty = Math.min(need, canBuy, 8);
+    if(qty <= 0) return;
+    const cost = qty * p.bp;
+    G.money -= cost;
+    G.totalCost += cost;
+    G.inventory[p.id] = (G.inventory[p.id]||0) + qty;
+    bought.push(`${p.emoji}${p.name}×${qty}`);
+  });
+
+  if(bought.length > 0){
+    const ticker = $('auto-ticker-area');
+    ticker.innerHTML = `<div class="auto-ticker">🤖 自動仕入れ: ${bought.slice(0,3).join(', ')}${bought.length>3?'…':''}</div>`;
+    setTimeout(()=>{ if(ticker) ticker.innerHTML=''; }, 4000);
+    updateHeader(); renderShelf();
+  }
+}
+
+// =========================================================
+// BRANCH AUTO-INCOME
+// =========================================================
+const BRANCH_TICK = 10; // every 10 real seconds
+
+function runBranches(dt){
+  if(!G.branches.length) return;
+  branchAccum += dt;
+  if(branchAccum < BRANCH_TICK) return;
+  branchAccum = 0;
+
+  G.branches.forEach(br=>{
+    if(!br.isOpen) return;
+    const def = BRANCH_DEFS.find(d=>d.id===br.defId);
+    const emp = br.assignedEmpId ? EMP_DEFS.find(e=>e.id===br.assignedEmpId) : null;
+    const mult = emp ? (emp.stars >= 4 ? 1.3 : emp.stars >= 3 ? 1.15 : 1.0) : 0.7;
+    const income = Math.floor(def.baseIncome * mult * BRANCH_TICK); // per tick
+    br.income += income;
+    G.money += income;
+    G.branchIncome += income;
+    G.totalBranchIncome += income;
+    br.log = (emp ? emp.avatar : '👤') + ` ${emp?emp.name:'スタッフ'}が営業中 +${fmt(income)}`;
+  });
+  updateHeader();
+}
+
+// =========================================================
+// RENDER SHELF
+// =========================================================
+function renderShelf(){
+  const c = $('shelf-container');
+  let html = '';
+  CATS.forEach(cat=>{
+    const items = PC.filter(p=>p.cat===cat && stock(p.id)>0);
+    if(!items.length) return;
+    html += `<div class="shelf-section"><div class="shelf-hdr"><div class="shelf-hdr-name">${CAT_EMOJI[cat]||'📦'} ${cat}</div><div class="shelf-hdr-cat">${items.length}種</div></div>`;
+    items.forEach(p=>{
+      const s=stock(p.id), pct=clamp(s/p.cap*100,0,100), warn=s<=p.rw;
+      const bc = pct>60?'#22c55e':pct>30?'#eab308':'#ef4444';
+      html+=`<div class="shelf-item${warn?' warning':''}" data-id="${p.id}">
+        <div class="shelf-emoji">${p.emoji}</div>
+        <div class="shelf-info">
+          <div class="shelf-name">${p.name}</div>
+          <div class="shelf-meta">${GRADE_LABELS[p.grade]} | 売値 ${fmt(p.sp)}</div>
+          <div class="shelf-stock-bar"><div class="shelf-stock-fill" style="width:${pct}%;background:${bc}"></div></div>
+          ${warn?`<span class="shelf-alert">⚠️ 品出し推奨！（推奨${p.rw+5}個以上）</span>`:''}
+        </div>
+        <div class="shelf-right">
+          <div class="shelf-price">${fmt(p.sp)}</div>
+          <div class="shelf-stock">${s}/${p.cap}</div>
+          <button class="restock-btn" data-id="${p.id}">品出し</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  if(!html) html=`<div style="text-align:center;padding:40px 20px;color:var(--text3)"><div style="font-size:48px;margin-bottom:10px">📦</div><div style="font-weight:700;margin-bottom:4px">在庫がありません</div><div style="font-size:12px">仕入れタブから商品を仕入れましょう！</div></div>`;
+  c.innerHTML = html;
+  c.querySelectorAll('.restock-btn').forEach(btn=>{
+    btn.addEventListener('click',function(e){ e.stopPropagation(); openModal(this.dataset.id); });
+  });
+}
+
+// =========================================================
+// RENDER SHOP
+// =========================================================
+function renderShop(){
+  const c=$('shop-container');
+  const catMap={};
+  G.shopRotation.forEach(id=>{
+    const p=gp(id);if(!p)return;
+    if(!catMap[p.cat])catMap[p.cat]=[];
+    catMap[p.cat].push(p);
+  });
+  let html='';
+  Object.entries(catMap).forEach(([cat,prods])=>{
+    html+=`<div class="shop-category"><div class="shop-cat-title">${CAT_EMOJI[cat]||'📦'} ${cat}</div>`;
+    prods.forEach(p=>{
+      html+=`<div class="shop-item" data-id="${p.id}">
+        <div class="shop-item-emoji">${p.emoji}</div>
+        <div class="shop-item-info">
+          <div class="shop-item-name">${p.name}</div>
+          <div class="shop-item-desc">${p.desc}</div>
+          <span class="shop-item-badge ${GRADE_BADGE[p.grade]}">${GRADE_LABELS[p.grade]}</span>
+        </div>
+        <div class="shop-item-right">
+          <div class="shop-item-price">${fmt(p.bp)}</div>
+          <div class="shop-item-sell">売値 ${fmt(p.sp)}</div>
+          <div class="shop-item-qty">在庫 ${stock(p.id)}</div>
+        </div>
+      </div>`;
+    });
+    html+='</div>';
+  });
+  c.innerHTML=html;
+  c.querySelectorAll('.shop-item').forEach(el=>{
+    el.addEventListener('click',function(){ openModal(this.dataset.id); });
+  });
+}
+
+// =========================================================
+// RENDER EMPLOYEES
+// =========================================================
+function renderEmployees(){
+  const c=$('employee-list');
+  const bonus=getEmpRepeatBonus();
+  const autoCnt=getAutoBuyGrades().length>0?1:0;
+  $('emp-count').textContent=G.hiredEmployees.length+'人';
+  $('emp-repeat-bonus').textContent='+'+bonus+'%';
+  $('emp-auto-count').textContent=G.hiredEmployees.filter(eid=>{const d=EMP_DEFS.find(e=>e.id===eid);return d&&d.autoBuy;}).length+'人';
+
+  let html='';
+  EMP_DEFS.forEach(emp=>{
+    const hired=G.hiredEmployees.includes(emp.id);
+    const starClass=`star${emp.stars}`;
+    html+=`<div class="emp-card ${starClass}">
+      <div class="emp-top">
+        <div class="emp-avatar" style="background:${emp.stars>=5?'#fef3c7':emp.stars>=4?'#fae8ff':emp.stars>=3?'#dbeafe':emp.stars>=2?'#dcfce7':'#f1f5f9'}">${emp.avatar}</div>
+        <div style="flex:1">
+          <div class="emp-name">${emp.name} <span style="font-size:11px">${stars(emp.stars)}</span></div>
+          <div class="emp-role">${emp.role}</div>
+          ${emp.branchWorker?'<div style="font-size:9px;color:#92400e;background:#fef3c7;padding:2px 6px;border-radius:8px;display:inline-block;margin-top:2px">🏪 新店舗配置可</div>':''}
+        </div>
+        ${hired?`<div style="font-size:10px;background:#dcfce7;color:#166534;padding:4px 8px;border-radius:8px;font-weight:700">雇用中</div>`:''}
+      </div>
+      <div class="emp-desc">${emp.desc}</div>
+      <div class="emp-effects">${emp.effects.map(e=>`<div class="emp-effect-chip" style="background:${e.color};color:${e.tc}">${e.label}</div>`).join('')}</div>
+      <div class="emp-stats-row">
+        <div class="emp-stat-mini"><span class="emp-stat-mini-v">${stars(emp.stars)}</span><span class="emp-stat-mini-l">レベル</span></div>
+        <div class="emp-stat-mini"><span class="emp-stat-mini-v" style="color:#22c55e">+${emp.repeatBonus}%</span><span class="emp-stat-mini-l">リピート</span></div>
+        <div class="emp-stat-mini"><span class="emp-stat-mini-v" style="color:#3b82f6">${fmt(emp.hireCost)}</span><span class="emp-stat-mini-l">採用費</span></div>
+      </div>
+      ${hired
+        ? `<button class="fire-btn" data-empid="${emp.id}">解雇する</button>`
+        : `<button class="hire-btn ${G.money>=emp.hireCost?'can-hire':''}" data-empid="${emp.id}" ${G.money<emp.hireCost?'disabled':''}>
+            ${G.money>=emp.hireCost?`採用する (${fmt(emp.hireCost)})`:`残高不足 (必要: ${fmt(emp.hireCost)})`}
+           </button>`
+      }
+    </div>`;
+  });
+  c.innerHTML=html;
+
+  // Bind hire buttons
+  c.querySelectorAll('.hire-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      if(this.disabled) return;
+      hireEmployee(this.dataset.empid);
+    });
+  });
+  // Bind fire buttons
+  c.querySelectorAll('.fire-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      fireEmployee(this.dataset.empid);
+    });
+  });
+}
+
+function hireEmployee(eid){
+  const def=EMP_DEFS.find(e=>e.id===eid);
+  if(!def||G.hiredEmployees.includes(eid)) return;
+  if(G.money<def.hireCost){showToast('残高が不足しています');return;}
+  G.money-=def.hireCost;
+  G.hiredEmployees.push(eid);
+  showToast(`✅ ${def.name}（${def.role}）を採用しました！`);
+  updateHeader();
+  renderEmployees();
+  renderBranch();
+}
+
+function fireEmployee(eid){
+  const def=EMP_DEFS.find(e=>e.id===eid);
+  if(!def) return;
+  // Remove from branches first
+  G.branches.forEach(br=>{if(br.assignedEmpId===eid)br.assignedEmpId=null;});
+  G.hiredEmployees=G.hiredEmployees.filter(e=>e!==eid);
+  showToast(`❌ ${def.name}を解雇しました`);
+  renderEmployees();
+  renderBranch();
+}
+
+// =========================================================
+// RENDER BRANCH
+// =========================================================
+function renderBranch(){
+  const c=$('branch-container');
+  const totalHired=G.hiredEmployees.length;
+  const branchWorkers=getBranchWorkerCount();
+
+  // Check if branch feature is unlocked (need 5 total employees)
+  if(totalHired<5){
+    c.innerHTML=`<div class="branch-locked">
+      <div class="branch-locked-icon">🔒</div>
+      <div class="branch-locked-title">新店舗機能 ロック中</div>
+      <div class="branch-locked-desc">従業員を5人以上雇用すると新店舗を開設できます。<br>現在: ${totalHired}人 / 必要: 5人<br><br>新店舗はあなたのお金を使わず自動で稼いでくれます！</div>
+      <div style="background:#fbbf24;color:#000;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block">${5-totalHired}人 あと必要</div>
+    </div>`;
+    return;
+  }
+
+  let html='';
+
+  // Show branch workers count
+  html+=`<div class="card" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#fbbf24;margin-bottom:10px;">
+    <div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:4px;">🏪 新店舗システム解放！</div>
+    <div style="font-size:10px;color:#a16207;margin-bottom:6px;line-height:1.6;">店舗に新店舗専用スタッフを配置すると自動で稼いでくれます。仕入れコストはかかりません！</div>
+    <div style="display:flex;gap:8px;">
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:6px 10px;text-align:center;flex:1;">
+        <div style="font-size:14px;font-weight:800">${totalHired}人</div>
+        <div style="font-size:9px;color:#a16207">総従業員</div>
+      </div>
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:6px 10px;text-align:center;flex:1;">
+        <div style="font-size:14px;font-weight:800">${branchWorkers}人</div>
+        <div style="font-size:9px;color:#a16207">新店舗スタッフ</div>
+      </div>
+      <div style="background:rgba(255,255,255,.6);border-radius:8px;padding:6px 10px;text-align:center;flex:1;">
+        <div style="font-size:14px;font-weight:800">${fmt(G.totalBranchIncome)}</div>
+        <div style="font-size:9px;color:#a16207">累計収益</div>
+      </div>
+    </div>
+  </div>`;
+
+  // Render each branch def
+  BRANCH_DEFS.forEach(def=>{
+    const brState=G.branches.find(b=>b.defId===def.id);
+    const canOpen=branchWorkers>=1;
+
+    if(!brState){
+      // Not yet opened
+      const canAfford=G.money>=def.unlockCost;
+      html+=`<div class="branch-card">
+        <div class="branch-header">
+          <div class="branch-icon">${def.emoji}</div>
+          <div><div class="branch-name">${def.name}</div><div style="font-size:10px;color:var(--text2)">${def.desc}</div></div>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:10px;">
+          💰 開設費: <strong style="color:var(--blue)">${fmt(def.unlockCost)}</strong><br>
+          👤 必要スタッフ: 新店舗専用1人以上<br>
+          📈 基本収入: 約 ${fmt(def.baseIncome*6)}/分
+        </div>
+        <button class="open-branch-btn" data-defid="${def.id}" ${!canAfford||!canOpen?'disabled':''}>
+          ${!canOpen?'新店舗スタッフが必要':!canAfford?`残高不足 (必要: ${fmt(def.unlockCost)})`:`🏪 ${def.name}を開設 (${fmt(def.unlockCost)})`}
+        </button>
+      </div>`;
+    } else {
+      // Already opened
+      const assignedEmp = brState.assignedEmpId ? EMP_DEFS.find(e=>e.id===brState.assignedEmpId) : null;
+      // Find unassigned branch workers
+      const unassigned=G.hiredEmployees
+        .filter(eid=>{ const d=EMP_DEFS.find(e=>e.id===eid); return d&&d.branchWorker&&!G.branches.some(b=>b.assignedEmpId===eid); })
+        .map(eid=>EMP_DEFS.find(e=>e.id===eid));
+
+      html+=`<div class="branch-card">
+        <div class="branch-header">
+          <div class="branch-icon">${def.emoji}</div>
+          <div style="flex:1">
+            <div class="branch-name">${def.name}</div>
+            <span class="branch-status-badge ${brState.isOpen?'status-open':'status-closed'}">${brState.isOpen?'🟢 営業中':'🔴 休業中'}</span>
+          </div>
+        </div>
+        <div class="branch-stats">
+          <div class="branch-stat"><span class="branch-stat-v" style="color:var(--green)">${fmt(brState.income)}</span><span class="branch-stat-l">本日収益</span></div>
+          <div class="branch-stat"><span class="branch-stat-v" style="color:var(--blue)">${assignedEmp?assignedEmp.avatar+''+assignedEmp.name:'未配置'}</span><span class="branch-stat-l">担当スタッフ</span></div>
+          <div class="branch-stat"><span class="branch-stat-v">${assignedEmp?stars(assignedEmp.stars):'--'}</span><span class="branch-stat-l">スタッフ評価</span></div>
+        </div>
+        ${brState.log?`<div class="branch-log">📋 ${brState.log}</div>`:''}
+        ${unassigned.length>0&&!assignedEmp?`<div style="margin:8px 0;font-size:11px;font-weight:700;color:var(--text2)">スタッフを配置：</div>
+          ${unassigned.map(emp=>`<button class="hire-btn can-hire" style="margin-bottom:4px;font-size:11px;padding:8px;" data-assign="${emp.id}" data-defid="${def.id}">${emp.avatar} ${emp.name}（${stars(emp.stars)}）を配置</button>`).join('')}`:''}
+        ${assignedEmp?`<button class="fire-btn" style="margin-top:6px;" data-unassign="${def.id}">スタッフを外す</button>`:''}
+        <button class="open-branch-btn ${brState.isOpen?'close-btn':''}" style="margin-top:6px;" data-togglebranch="${def.id}">
+          ${brState.isOpen?'🔴 一時休業':'🟢 営業再開'}
+        </button>
+      </div>`;
+    }
+  });
+
+  c.innerHTML=html;
+
+  // Bind open new branch buttons
+  c.querySelectorAll('[data-defid]:not([data-assign])').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      if(this.disabled) return;
+      openNewBranch(this.dataset.defid);
+    });
+  });
+  // Bind assign staff buttons
+  c.querySelectorAll('[data-assign]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      assignToBranch(this.dataset.defid,this.dataset.assign);
+    });
+  });
+  // Bind unassign buttons
+  c.querySelectorAll('[data-unassign]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      unassignFromBranch(this.dataset.unassign);
+    });
+  });
+  // Bind toggle buttons
+  c.querySelectorAll('[data-togglebranch]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      toggleBranch(this.dataset.togglebranch);
+    });
+  });
+}
+
+function openNewBranch(defId){
+  const def=BRANCH_DEFS.find(d=>d.id===defId);
+  if(!def) return;
+  if(G.money<def.unlockCost){showToast('残高が不足しています');return;}
+  if(getBranchWorkerCount()<1){showToast('新店舗専用スタッフが必要です');return;}
+  G.money-=def.unlockCost;
+  G.branches.push({defId:def.id, assignedEmpId:null, isOpen:true, income:0, log:''});
+  showToast(`🏪 ${def.name}を開設しました！`);
+  updateHeader();
+  renderBranch();
+}
+
+function assignToBranch(defId, empId){
+  const br=G.branches.find(b=>b.defId===defId);
+  if(!br) return;
+  br.assignedEmpId=empId;
+  const emp=EMP_DEFS.find(e=>e.id===empId);
+  showToast(`${emp.avatar} ${emp.name}を${BRANCH_DEFS.find(d=>d.id===defId).name}に配置しました！`);
+  renderBranch();
+}
+
+function unassignFromBranch(defId){
+  const br=G.branches.find(b=>b.defId===defId);
+  if(!br) return;
+  br.assignedEmpId=null;
+  showToast('スタッフを外しました');
+  renderBranch();
+}
+
+function toggleBranch(defId){
+  const br=G.branches.find(b=>b.defId===defId);
+  if(!br) return;
+  br.isOpen=!br.isOpen;
+  showToast(br.isOpen?'🟢 営業を再開しました':'🔴 一時休業にしました');
+  renderBranch();
+}
+
+// =========================================================
+// MODAL
+// =========================================================
+let modalId=null, modalQty=1;
+
+function openModal(pid){
+  const p=gp(pid);
+  if(!p) return;
+  if(!G.shopRotation.includes(pid)){showToast('現在この商品は入荷していません');return;}
+  modalId=pid; modalQty=1;
+  $('modal-title').textContent=`🛒 仕入れ: ${p.name}`;
+  $('modal-sub').textContent=`${p.desc} / ${GRADE_LABELS[p.grade]}`;
+  $('modal-stock-badge').innerHTML=`${stock(p.id)} <span>現在在庫</span>`;
+  $('modal-capacity-badge').innerHTML=`${p.cap} <span>最大容量</span>`;
+  $('modal-price-badge').innerHTML=`${fmt(p.bp)} <span>仕入れ単価</span>`;
+  updateModalQty();
+  $('modal-overlay').style.display='flex';
+}
+
+function updateModalQty(){
+  const p=gp(modalId);if(!p) return;
+  const maxBuy=Math.min(Math.floor(G.money/p.bp), p.cap-stock(p.id));
+  modalQty=clamp(modalQty,1,Math.max(1,maxBuy));
+  $('qty-display').textContent=modalQty;
+  const total=modalQty*p.bp;
+  $('qty-total-price').textContent=fmt(total);
+  $('qty-balance').textContent=fmt(G.money);
+  $('modal-confirm').disabled=(G.money<total||stock(p.id)>=p.cap);
+}
+
+function closeModal(){ $('modal-overlay').style.display='none'; modalId=null; }
+
+function confirmPurchase(){
+  const p=gp(modalId);if(!p) return;
+  const total=modalQty*p.bp;
+  if(G.money<total){showToast('残高が不足しています');return;}
+  G.money-=total; G.totalCost+=total;
+  G.inventory[p.id]=(G.inventory[p.id]||0)+modalQty;
+  G.inventory[p.id]=Math.min(G.inventory[p.id],p.cap);
+  closeModal();
+  showToast(`${p.emoji} ${p.name}を${modalQty}個仕入れました！`);
+  updateHeader(); renderShelf(); renderShop();
+}
+
+// =========================================================
+// CUSTOMER SIMULATION
+// =========================================================
+function simulateCustomer(){
+  if(!G.isRunning) return;
+  const dayPct=G.dayTimer/G.dayDuration;
+  let wantedCats;
+  if(dayPct<0.1)      wantedCats=['飲み物','おにぎり','弁当'];
+  else if(dayPct<0.3) wantedCats=['弁当','おにぎり','飲み物','お菓子'];
+  else if(dayPct<0.5) wantedCats=['スイーツ','お菓子','アイス','飲み物'];
+  else if(dayPct<0.7) wantedCats=['おにぎり','弁当','お酒','飲み物'];
+  else                wantedCats=['お酒','スイーツ','タバコ','お菓子'];
+
+  const effectiveRepeat = clamp(G.repeatRate + getEmpRepeatBonus(), 20, 99);
+  if(Math.random()*100 > effectiveRepeat+20) return;
+
+  const cat=wantedCats[Math.floor(Math.random()*wantedCats.length)];
+  const catItems=PC.filter(p=>p.cat===cat);
+  const available=catItems.filter(p=>stock(p.id)>0);
+
+  if(!available.length){
+    G.lostOpportunities++;
+    G.repeatRate=Math.max(20,G.repeatRate-0.5);
+    addLog('😤',`${cat}を求めたが品切れで帰っていった`);
+    updateHeader(); renderStats(); return;
+  }
+
+  let tw=0;
+  available.forEach(p=>{tw+=GRADE_WEIGHT[p.grade]*p.demand;});
+  let r=Math.random()*tw, chosen=available[0];
+  for(const p of available){ r-=GRADE_WEIGHT[p.grade]*p.demand; if(r<=0){chosen=p;break;} }
+
+  const qty=Math.min(1+(Math.random()<0.3?1:0), stock(chosen.id));
+  if(qty<=0) return;
+  G.inventory[chosen.id]=(G.inventory[chosen.id]||0)-qty;
+  const rev=chosen.sp*qty;
+  G.money+=rev; G.todaySales+=rev; G.totalSales+=rev; G.totalSold+=qty;
+  G.repeatRate=Math.min(99,G.repeatRate+SATISFACTION[chosen.grade]);
+
+  addLog(chosen.emoji,`${chosen.name}×${qty}購入 +${fmt(rev)}`);
+  updateHeader(); renderShelf(); renderStats();
+}
+
+function addLog(emoji,msg){
+  const t=formatGameTime(G.dayTimer);
+  G.customerLog.unshift({emoji,msg,t});
+  if(G.customerLog.length>30)G.customerLog.pop();
+}
+
+// =========================================================
+// RENDER STATS
+// =========================================================
+function renderStats(){
+  $('s-total').textContent=fmt(G.totalSales);
+  $('s-sold').textContent=G.totalSold+'個';
+  $('s-lost').textContent=G.lostOpportunities+'回';
+  $('s-cost').textContent=fmt(G.totalCost);
+  const eff=clamp(G.repeatRate+getEmpRepeatBonus(),20,99);
+  $('s-repeat-val').textContent=Math.round(eff)+'%';
+  $('s-repeat-bar').style.width=eff+'%';
+  const logEl=$('customer-log-list');
+  if(!G.customerLog.length){logEl.innerHTML='<div style="color:var(--text3);text-align:center;padding:12px;font-size:12px">まだお客様が来ていません</div>';return;}
+  logEl.innerHTML=G.customerLog.slice(0,15).map(l=>`<div class="log-entry"><span>${l.emoji}</span><span>[${l.t}] ${l.msg}</span></div>`).join('');
+}
+
+// =========================================================
+// HEADER
+// =========================================================
+function updateHeader(){
+  $('h-money').textContent=fmt(G.money);
+  $('h-sales').textContent=fmt(G.todaySales+G.branchIncome);
+  $('h-repeat').textContent=Math.round(clamp(G.repeatRate+getEmpRepeatBonus(),20,99))+'%';
+  $('h-staff').textContent=G.hiredEmployees.length+'人';
+}
+
+// =========================================================
+// TIME
+// =========================================================
+function formatGameTime(elapsed){
+  const gm=Math.floor(elapsed/600*24*60);
+  const h=Math.floor(gm/60)%24, m=gm%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+function formatRT(s){ return `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; }
+
+// =========================================================
+// GAME LOOP
+// =========================================================
+let lastTs=null;
+let _custAccum=0;
+let _autoAccum=0;
+
+function gameLoop(ts){
+  if(!lastTs)lastTs=ts;
+  const dt=Math.min((ts-lastTs)/1000,0.5);
+  lastTs=ts;
+
+  if(G.isRunning){
+    G.dayTimer+=dt;
+    G.halfAccum+=dt;
+    _custAccum+=dt;
+    _autoAccum+=dt;
+
+    $('timebar').style.width=Math.min(G.dayTimer/G.dayDuration*100,100)+'%';
+    $('day-label').textContent=`${G.day}日目`;
+    $('time-label').textContent=formatGameTime(G.dayTimer);
+    $('shop-countdown').textContent=formatRT(Math.max(0,G.halfDayDuration-G.halfAccum));
+
+    if(G.halfAccum>=G.halfDayDuration){ G.halfAccum=0; showShopRefresh(); }
+    if(_custAccum>=8){ _custAccum=0; simulateCustomer(); }
+    if(_autoAccum>=AUTO_BUY_INTERVAL){ _autoAccum=0; runAutoBuy(); }
+
+    runBranches(dt);
+    tickAutoSave(dt);
+
+    if(G.dayTimer>=G.dayDuration){ G.isRunning=false; showDayEnd(); }
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function showShopRefresh(){ G.isRunning=false; $('shop-refresh').style.display='flex'; }
+
+function showDayEnd(){
+  $('dayend-day').textContent=`${G.day}日目終了`;
+  $('dayend-stats').innerHTML=`
+    <div class="dayend-stat"><span class="dayend-stat-label">本店売上</span><span class="dayend-stat-val" style="color:#fbbf24">${fmt(G.todaySales)}</span></div>
+    <div class="dayend-stat"><span class="dayend-stat-label">新店舗収益</span><span class="dayend-stat-val" style="color:#4ade80">${fmt(G.branchIncome)}</span></div>
+    <div class="dayend-stat"><span class="dayend-stat-label">リピート率</span><span class="dayend-stat-val" style="color:#60a5fa">${Math.round(clamp(G.repeatRate+getEmpRepeatBonus(),20,99))}%</span></div>
+    <div class="dayend-stat"><span class="dayend-stat-label">所持金</span><span class="dayend-stat-val">${fmt(G.money)}</span></div>
+  `;
+  $('dayend').style.display='flex';
+}
+
+// =========================================================
+// TAB
+// =========================================================
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));
+  if(name==='stats')renderStats();
+  if(name==='shelf')renderShelf();
+  if(name==='shop')renderShop();
+  if(name==='employee')renderEmployees();
+  if(name==='branch')renderBranch();
+  if(name==='save')renderSavePanel();
+}
+
+// =========================================================
+// BIND EVENTS
+// =========================================================
+function bindEvents(){
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.addEventListener('click',function(){ switchTab(this.dataset.tab); });
+  });
+  $('qty-minus').addEventListener('click',function(){ modalQty=Math.max(1,modalQty-1); updateModalQty(); });
+  $('qty-plus').addEventListener('click',function(){
+    const p=gp(modalId);if(!p)return;
+    const max=Math.min(Math.floor(G.money/p.bp),p.cap-stock(p.id));
+    modalQty=Math.min(modalQty+1,Math.max(1,max)); updateModalQty();
+  });
+  $('modal-cancel').addEventListener('click',closeModal);
+  $('modal-confirm').addEventListener('click',confirmPurchase);
+  $('modal-overlay').addEventListener('click',function(e){ if(e.target===this)closeModal(); });
+  $('shop-refresh-btn').addEventListener('click',function(){ rotateShop(); G.isRunning=true; });
+  $('dayend-btn').addEventListener('click',function(){
+    G.day++; G.dayTimer=0; G.halfAccum=0; G.todaySales=0; G.branchIncome=0;
+    _custAccum=0; _autoAccum=0;
+    G.branches.forEach(b=>{b.income=0;b.log='';});
+    $('dayend').style.display='none';
+    G.isRunning=true;
+    saveToSlot(0); // auto-save on day transition
+    rotateShop(); renderShelf(); renderShop(); renderBranch(); updateHeader();
+  });
+  // Save FAB
+  $('save-fab').addEventListener('click', quickSave);
+  // Confirm dialog
+  $('confirm-ok-btn').addEventListener('click',function(){
+    if(confirmCallback) confirmCallback();
+    closeConfirm();
+  });
+  $('confirm-cancel-btn').addEventListener('click', closeConfirm);
+  $('confirm-overlay').addEventListener('click',function(e){ if(e.target===this)closeConfirm(); });
+  // Hard reset
+  $('reset-all-btn').addEventListener('click', hardReset);
+  // Auto save slot load
+  bindAutoSaveLoad();
+}
+
+// =========================================================
+// SAVE / LOAD SYSTEM
+// =========================================================
+const SAVE_KEY_AUTO   = 'cvstore_auto';
+const SAVE_KEY_MANUAL = 'cvstore_slot_'; // + 1, 2, 3
+let autoSaveTimer = 0;
+let confirmCallback = null;
+
+function buildSaveData(){
+  return {
+    ver: 1,
+    savedAt: Date.now(),
+    day: G.day,
+    money: G.money,
+    dayTimer: G.dayTimer,
+    halfAccum: G.halfAccum,
+    inventory: G.inventory,
+    shopRotation: G.shopRotation,
+    totalSales: G.totalSales,
+    todaySales: G.todaySales,
+    totalSold: G.totalSold,
+    lostOpportunities: G.lostOpportunities,
+    totalCost: G.totalCost,
+    repeatRate: G.repeatRate,
+    customerLog: G.customerLog.slice(0,15),
+    hiredEmployees: G.hiredEmployees,
+    branches: G.branches,
+    branchIncome: G.branchIncome,
+    totalBranchIncome: G.totalBranchIncome,
+  };
+}
+
+function applySaveData(d){
+  if(!d) return false;
+  G.day = d.day||1;
+  G.money = d.money||1000;
+  G.dayTimer = d.dayTimer||0;
+  G.halfAccum = d.halfAccum||0;
+  G.inventory = d.inventory||{};
+  G.shopRotation = d.shopRotation||[];
+  G.totalSales = d.totalSales||0;
+  G.todaySales = d.todaySales||0;
+  G.totalSold = d.totalSold||0;
+  G.lostOpportunities = d.lostOpportunities||0;
+  G.totalCost = d.totalCost||0;
+  G.repeatRate = d.repeatRate||80;
+  G.customerLog = d.customerLog||[];
+  G.hiredEmployees = d.hiredEmployees||[];
+  G.branches = d.branches||[];
+  G.branchIncome = d.branchIncome||0;
+  G.totalBranchIncome = d.totalBranchIncome||0;
+  return true;
+}
+
+function saveToSlot(slot){
+  try{
+    const key = slot===0 ? SAVE_KEY_AUTO : SAVE_KEY_MANUAL+slot;
+    localStorage.setItem(key, JSON.stringify(buildSaveData()));
+    return true;
+  }catch(e){ return false; }
+}
+
+function loadFromSlot(slot){
+  try{
+    const key = slot===0 ? SAVE_KEY_AUTO : SAVE_KEY_MANUAL+slot;
+    const raw = localStorage.getItem(key);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){ return null; }
+}
+
+function deleteSlot(slot){
+  const key = slot===0 ? SAVE_KEY_AUTO : SAVE_KEY_MANUAL+slot;
+  localStorage.removeItem(key);
+}
+
+function fmtSaveDate(ts){
+  if(!ts) return 'データなし';
+  const d = new Date(ts);
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function slotSummary(data){
+  if(!data) return null;
+  return `${data.day}日目 | ${fmt(data.money)} | リピート${Math.round(data.repeatRate)}%`;
+}
+
+// Quick save (FAB button)
+function quickSave(){
+  const fab = $('save-fab');
+  const ok = saveToSlot(0);
+  if(ok){
+    fab.textContent='✅';
+    fab.classList.add('saving');
+    showToast('💾 自動セーブ完了！');
+    setTimeout(()=>{ fab.textContent='💾'; fab.classList.remove('saving'); }, 1500);
+    renderSavePanel();
+  }
+}
+
+// Auto-save tick (called from game loop)
+function tickAutoSave(dt){
+  autoSaveTimer += dt;
+  if(autoSaveTimer >= 30){
+    autoSaveTimer = 0;
+    saveToSlot(0);
+    renderSavePanel();
+  }
+}
+
+// Render save panel
+function renderSavePanel(){
+  // Auto save slot
+  const autoData = loadFromSlot(0);
+  const autoSlot = $('autosave-slot');
+  if(autoSlot){
+    autoSlot.querySelector('.save-slot-meta').textContent =
+      autoData ? `${fmtSaveDate(autoData.savedAt)} | ${slotSummary(autoData)}` : 'データなし';
+    autoSlot.querySelector('.save-slot-meta').className =
+      'save-slot-meta' + (autoData ? '' : ' save-empty');
+  }
+
+  // Manual slots
+  const container = $('save-slots-container');
+  if(!container) return;
+  let html = '';
+  for(let s=1;s<=3;s++){
+    const data = loadFromSlot(s);
+    html += `<div class="save-slot">
+      <div class="save-slot-icon">${data ? '📗' : '📄'}</div>
+      <div class="save-slot-info">
+        <div class="save-slot-name">スロット ${s}</div>
+        <div class="save-slot-meta ${data?'':'save-empty'}">${data ? `${fmtSaveDate(data.savedAt)}<br>${slotSummary(data)}` : 'データなし'}</div>
+      </div>
+      <div class="save-slot-btns">
+        <button class="ss-btn ss-btn-save" data-saveslot="${s}">保存</button>
+        ${data ? `<button class="ss-btn ss-btn-load" data-loadslot="${s}">ロード</button>` : ''}
+        ${data ? `<button class="ss-btn ss-btn-del" data-delslot="${s}">🗑</button>` : ''}
+      </div>
+    </div>`;
+  }
+  container.innerHTML = html;
+
+  // Bind save slot buttons
+  container.querySelectorAll('[data-saveslot]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const s = parseInt(this.dataset.saveslot);
+      const existing = loadFromSlot(s);
+      if(existing){
+        showConfirm(
+          '上書き確認',
+          `スロット${s}のデータを上書きしますか？\n（${fmtSaveDate(existing.savedAt)} のデータが消えます）`,
+          ()=>{ saveToSlot(s); showToast(`💾 スロット${s}に保存しました！`); renderSavePanel(); }
+        );
+      } else {
+        saveToSlot(s); showToast(`💾 スロット${s}に保存しました！`); renderSavePanel();
+      }
+    });
+  });
+  container.querySelectorAll('[data-loadslot]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const s = parseInt(this.dataset.loadslot);
+      const data = loadFromSlot(s);
+      if(!data){ showToast('セーブデータがありません'); return; }
+      showConfirm(
+        'ロード確認',
+        `スロット${s}のデータをロードします。\n現在のゲームの進行は失われます。\n（${fmtSaveDate(data.savedAt)}）`,
+        ()=>{ doLoad(data); }
+      );
+    });
+  });
+  container.querySelectorAll('[data-delslot]').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      const s = parseInt(this.dataset.delslot);
+      showConfirm(
+        '削除確認',
+        `スロット${s}のセーブデータを削除しますか？`,
+        ()=>{ deleteSlot(s); showToast(`🗑 スロット${s}のデータを削除しました`); renderSavePanel(); }
+      );
+    });
+  });
+}
+
+// Auto save slot load button (bound separately)
+function bindAutoSaveLoad(){
+  const btn = document.querySelector('[data-loadslot="0"]');
+  if(!btn) return;
+  btn.addEventListener('click',function(){
+    const data = loadFromSlot(0);
+    if(!data){ showToast('自動セーブデータがありません'); return; }
+    showConfirm(
+      'ロード確認',
+      `自動セーブデータをロードします。\n現在の進行は失われます。\n（${fmtSaveDate(data.savedAt)}）`,
+      ()=>{ doLoad(data); }
+    );
+  });
+}
+
+function doLoad(data){
+  G.isRunning = false;
+  applySaveData(data);
+  autoSaveTimer = 0;
+  _custAccum = 0;
+  _autoAccum = 0;
+  branchAccum = 0;
+  // Re-render everything
+  renderShelf(); renderShop(); renderStats(); renderEmployees(); renderBranch(); updateHeader(); renderSavePanel();
+  switchTab('shelf');
+  G.isRunning = true;
+  showToast(`✅ ロード完了！${G.day}日目から再開`);
+}
+
+// Confirm dialog
+function showConfirm(title, msg, onOk){
+  $('confirm-title').textContent = title;
+  $('confirm-msg').textContent = msg;
+  confirmCallback = onOk;
+  $('confirm-overlay').classList.add('show');
+}
+function closeConfirm(){ $('confirm-overlay').classList.remove('show'); confirmCallback=null; }
+
+// Hard reset
+function hardReset(){
+  showConfirm(
+    '⚠ 全データ初期化',
+    '全てのセーブデータとゲーム進行が消えます。\n本当にリセットしますか？',
+    ()=>{
+      for(let s=0;s<=3;s++) deleteSlot(s);
+      location.reload();
+    }
+  );
+}
+
+// =========================================================
+// INIT (modified to load auto-save on startup)
+// =========================================================
+function init(){
+  // Try to load auto-save on startup
+  const autoData = loadFromSlot(0);
+  if(autoData){
+    applySaveData(autoData);
+    // If shop rotation is empty (old save), regenerate
+    if(!G.shopRotation || G.shopRotation.length === 0) rotateShop();
+    G.isRunning = true;
+    renderShelf(); renderStats(); renderEmployees(); renderBranch(); updateHeader(); renderSavePanel();
+    bindEvents();
+    requestAnimationFrame(gameLoop);
+    showToast(`✅ 自動セーブからロード（${G.day}日目）`, 3000);
+  } else {
+    rotateShop();
+    G.isRunning=true;
+    renderShelf(); renderStats(); renderEmployees(); renderBranch(); updateHeader(); renderSavePanel();
+    bindEvents();
+    requestAnimationFrame(gameLoop);
+    setTimeout(()=>showToast('🏪 コンビニ経営スタート！従業員を雇って自動化しよう！',3500),800);
+  }
+}
+init();
+</script>
+</body>
+</html>
